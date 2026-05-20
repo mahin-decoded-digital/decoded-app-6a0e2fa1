@@ -6,6 +6,13 @@ interface Props {
   projectName: string;
 }
 
+const CORNER_MARKS = [
+  { pos: 'tl', top: -1, left: -1, borderTop: '2px solid #3dd6f5', borderLeft: '2px solid #3dd6f5' },
+  { pos: 'tr', top: -1, right: -1, borderTop: '2px solid #3dd6f5', borderRight: '2px solid #3dd6f5' },
+  { pos: 'bl', bottom: -1, left: -1, borderBottom: '2px solid #3dd6f5', borderLeft: '2px solid #3dd6f5' },
+  { pos: 'br', bottom: -1, right: -1, borderBottom: '2px solid #3dd6f5', borderRight: '2px solid #3dd6f5' },
+] as const;
+
 export function VRViewer({ rooms, projectName }: Props) {
   const [activeRoom, setActiveRoom] = useState<string | null>(rooms[0]?.id ?? null);
   const [viewMode, setViewMode] = useState<'plan' | 'perspective' | 'walkthrough'>('plan');
@@ -14,13 +21,6 @@ export function VRViewer({ rooms, projectName }: Props) {
     () => rooms.find((r) => r.id === activeRoom) ?? null,
     [rooms, activeRoom]
   );
-
-  const gridCells = useMemo(() => {
-    if (!activeRoomData) return [];
-    const cols = Math.round(activeRoomData.width / 0.5);
-    const rows = Math.round(activeRoomData.length / 0.5);
-    return Array.from({ length: Math.min(cols * rows, 400) }, (_, i) => i);
-  }, [activeRoomData]);
 
   if (rooms.length === 0) {
     return (
@@ -278,14 +278,9 @@ export function VRViewer({ rooms, projectName }: Props) {
                 </div>
 
                 {/* Corner marks */}
-                {[
-                  { top: -1, left: -1, borderTop: '2px solid #3dd6f5', borderLeft: '2px solid #3dd6f5' },
-                  { top: -1, right: -1, borderTop: '2px solid #3dd6f5', borderRight: '2px solid #3dd6f5' },
-                  { bottom: -1, left: -1, borderBottom: '2px solid #3dd6f5', borderLeft: '2px solid #3dd6f5' },
-                  { bottom: -1, right: -1, borderBottom: '2px solid #3dd6f5', borderRight: '2px solid #3dd6f5' },
-                ].map((style, i) => (
+                {CORNER_MARKS.map(({ pos, ...style }) => (
                   <div
-                    key={i}
+                    key={pos}
                     style={{
                       position: 'absolute',
                       width: 10,

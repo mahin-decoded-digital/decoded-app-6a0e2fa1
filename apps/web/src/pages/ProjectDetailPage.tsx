@@ -42,12 +42,10 @@ function tabStyle(activeTab: string, tab: string): React.CSSProperties {
 }
 
 export default function ProjectDetailPage() {
-  // === auto fetch-on-mount (backend planner) ===
   const fetchProjects = useProjectStore((s) => s.fetchProjects);
   useEffect(() => {
     fetchProjects();
   }, [fetchProjects]);
-  // === end auto fetch-on-mount ===
 
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -69,14 +67,17 @@ export default function ProjectDetailPage() {
 
   const project = useMemo(() => projects.find((p) => p.id === id) ?? null, [projects, id]);
 
+  // Always use a safe rooms array — API may return null/undefined for the field
+  const rooms = useMemo(() => project?.rooms ?? [], [project]);
+
   const totalFloorArea = useMemo(
-    () => (project ? project.rooms.reduce((acc, r) => acc + r.width * r.length, 0) : 0),
-    [project]
+    () => rooms.reduce((acc, r) => acc + r.width * r.length, 0),
+    [rooms]
   );
 
   const editingRoom = useMemo(
-    () => (editingRoomId && project ? project.rooms.find((r) => r.id === editingRoomId) ?? null : null),
-    [editingRoomId, project]
+    () => (editingRoomId ? rooms.find((r) => r.id === editingRoomId) ?? null : null),
+    [editingRoomId, rooms]
   );
 
   if (!id) return <Navigate to="/projects" />;
@@ -318,7 +319,7 @@ export default function ProjectDetailPage() {
                         borderRadius: 3,
                       }}
                     >
-                      {project.rooms.length}
+                      {rooms.length}
                     </span>
                   )}
                 </button>
@@ -343,7 +344,7 @@ export default function ProjectDetailPage() {
                 {[
                   { label: 'Total Area', value: `${project.totalArea} m²` },
                   { label: 'Floor Area', value: `${totalFloorArea.toFixed(1)} m²` },
-                  { label: 'Rooms', value: String(project.rooms.length) },
+                  { label: 'Rooms', value: String(rooms.length) },
                   { label: 'Budget', value: `$${project.budget.toLocaleString()}` },
                   { label: 'Status', value: project.status.charAt(0).toUpperCase() + project.status.slice(1) },
                   { label: 'VR', value: project.vrEnabled ? 'Enabled' : 'Disabled' },
@@ -522,7 +523,7 @@ export default function ProjectDetailPage() {
               )}
 
               {/* Empty state */}
-              {project.rooms.length === 0 && !showRoomForm && (
+              {rooms.length === 0 && !showRoomForm && (
                 <div
                   style={{
                     padding: '48px 24px',
@@ -543,7 +544,7 @@ export default function ProjectDetailPage() {
               )}
 
               {/* Room grid */}
-              {project.rooms.length > 0 && (
+              {rooms.length > 0 && (
                 <div
                   style={{
                     display: 'grid',
@@ -551,7 +552,7 @@ export default function ProjectDetailPage() {
                     gap: 12,
                   }}
                 >
-                  {project.rooms.map((room) => (
+                  {rooms.map((room) => (
                     <div
                       key={room.id}
                       style={{
@@ -656,7 +657,7 @@ export default function ProjectDetailPage() {
                   VR is disabled for this project. Enable it in the Overview tab.
                 </div>
               )}
-              <VRViewer rooms={project.rooms} projectName={project.name} />
+              <VRViewer rooms={rooms} projectName={project.name} />
             </div>
           )}
         </div>
@@ -719,7 +720,7 @@ export default function ProjectDetailPage() {
                   borderRadius: 6,
                   border: 'none',
                   background: 'rgba(239,68,68,0.85)',
-                  color: '#fff',
+                  color: '#e2e8f0',
                   fontSize: 13,
                   fontWeight: 700,
                   fontFamily: 'var(--font-brand)',

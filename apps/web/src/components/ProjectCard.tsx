@@ -151,9 +151,9 @@ export function ProjectCard({ project }: Props) {
         }}
       >
         {[
-          { label: 'Area', value: `${project.totalArea} m²` },
-          { label: 'Rooms', value: String(project.rooms.length) },
-          { label: 'Budget', value: `$${(project.budget / 1000).toFixed(0)}k` },
+          { label: 'Area', value: `${project.totalArea ?? 0} m²` },
+          { label: 'Rooms', value: String(project.rooms?.length ?? 0) },
+          { label: 'Budget', value: `$${((project.budget ?? 0) / 1000).toFixed(0)}k` },
         ].map((stat) => (
           <div
             key={stat.label}

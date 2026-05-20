@@ -3,6 +3,11 @@ import { Project, Room } from '@/types';
 import { apiUrl } from '@/lib/api';
 import { toast } from 'sonner';
 
+// Ensure every project from the API always has a rooms array
+function normalizeProject(p: Project): Project {
+  return { ...p, rooms: Array.isArray(p.rooms) ? p.rooms : [] };
+}
+
 interface ProjectStore {
   projects: Project[];
   activeProjectId: string | null;
@@ -34,7 +39,8 @@ export const useProjectStore = create<ProjectStore>()(
       try {
         const res = await fetch(apiUrl('/api/projects'));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const projects = await res.json();
+        const raw: Project[] = await res.json();
+        const projects = raw.map(normalizeProject);
         set({ projects, loading: false, loaded: true });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to load projects';
@@ -51,7 +57,7 @@ export const useProjectStore = create<ProjectStore>()(
           body: JSON.stringify(data),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const project = await res.json();
+        const project = normalizeProject(await res.json());
         set((s) => ({ projects: [...s.projects, project] }));
         return project.id;
       } catch (err) {
@@ -76,7 +82,7 @@ export const useProjectStore = create<ProjectStore>()(
           body: JSON.stringify(data),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const updated = await res.json();
+        const updated = normalizeProject(await res.json());
         set((s) => ({
           projects: s.projects.map((p) => (p.id === id ? updated : p)),
         }));
@@ -100,7 +106,7 @@ export const useProjectStore = create<ProjectStore>()(
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to delete project';
         set({ projects: previous, activeProjectId: previousActiveId, error: message });
-        toast.error(`Could not delete the project — restoring it`);
+        toast.error('Could not delete the project — restoring it');
       }
     },
 
@@ -109,14 +115,14 @@ export const useProjectStore = create<ProjectStore>()(
       try {
         const project = get().projects.find((p) => p.id === projectId);
         if (!project) throw new Error('Project not found');
-        const updatedRooms = [...project.rooms, room];
+        const updatedRooms = [...(project.rooms ?? []), room];
         const res = await fetch(apiUrl(`/api/projects/${projectId}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ rooms: updatedRooms }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const updated = await res.json();
+        const updated = normalizeProject(await res.json());
         set((s) => ({
           projects: s.projects.map((p) => (p.id === projectId ? updated : p)),
         }));
@@ -134,7 +140,7 @@ export const useProjectStore = create<ProjectStore>()(
           p.id === projectId
             ? {
                 ...p,
-                rooms: p.rooms.map((r) => (r.id === roomId ? { ...r, ...data } : r)),
+                rooms: (p.rooms ?? []).map((r) => (r.id === roomId ? { ...r, ...data } : r)),
                 updatedAt: new Date(),
               }
             : p
@@ -146,10 +152,10 @@ export const useProjectStore = create<ProjectStore>()(
         const res = await fetch(apiUrl(`/api/projects/${projectId}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rooms: project.rooms }),
+          body: JSON.stringify({ rooms: project.rooms ?? [] }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const updated = await res.json();
+        const updated = normalizeProject(await res.json());
         set((s) => ({
           projects: s.projects.map((p) => (p.id === projectId ? updated : p)),
         }));
@@ -167,7 +173,7 @@ export const useProjectStore = create<ProjectStore>()(
           p.id === projectId
             ? {
                 ...p,
-                rooms: p.rooms.filter((r) => r.id !== roomId),
+                rooms: (p.rooms ?? []).filter((r) => r.id !== roomId),
                 updatedAt: new Date(),
               }
             : p
@@ -179,17 +185,17 @@ export const useProjectStore = create<ProjectStore>()(
         const res = await fetch(apiUrl(`/api/projects/${projectId}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rooms: project.rooms }),
+          body: JSON.stringify({ rooms: project.rooms ?? [] }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const updated = await res.json();
+        const updated = normalizeProject(await res.json());
         set((s) => ({
           projects: s.projects.map((p) => (p.id === projectId ? updated : p)),
         }));
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to delete room';
         set({ projects: previous, error: message });
-        toast.error(`Could not delete the room — restoring it`);
+        toast.error('Could not delete the room — restoring it');
       }
     },
 
@@ -213,7 +219,7 @@ export const useProjectStore = create<ProjectStore>()(
           body: JSON.stringify({ vrEnabled: !project.vrEnabled }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const updated = await res.json();
+        const updated = normalizeProject(await res.json());
         set((s) => ({
           projects: s.projects.map((p) => (p.id === id ? updated : p)),
         }));
